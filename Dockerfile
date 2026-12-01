@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server.js ./
 COPY public ./public
+COPY etoile ./etoile
 RUN mkdir -p /data && chown -R node:node /data /app
 USER node
 ENV DATA_DIR=/data PORT=3000

@@ -44,6 +44,11 @@ VIEWS.admin = () => {
           toast(r.devices ? `Envoyée sur ${r.devices} appareil${r.devices > 1 ? 's' : ''} (${r.reached} compte${r.reached > 1 ? 's' : ''} sur ${r.users})` : 'Personne n\'a encore activé les notifications');
         }
       }) }, '📣 Envoyer une notification')),
+    sec(eyebrow('Notre étoile ✨'),
+      h('p', { class: 'small muted' }, A.etoile ? 'Activée : la page du QR code est visible pour votre espace, et pour personne d\'autre.' : 'Désactivée : l\'adresse du QR code renvoie simplement vers l\'accueil, pour tout le monde.'),
+      h('div', { class: 'row', style: { gap: '8px' } },
+        h('button', { class: 'btn full' + (A.etoile ? '' : ' pri'), onclick: () => act(() => api('POST', '/api/admin/etoile', { on: !A.etoile }), r => toast(r.on ? 'Page activée ✨' : 'Page désactivée')) }, A.etoile ? 'Désactiver' : 'Activer la page'),
+        A.etoile ? h('button', { class: 'btn full', onclick: () => { location.href = '/etoile'; } }, 'Ouvrir') : null)),
     A.invites.length ? sec(eyebrow('Invitations en attente'), h('div', { class: 'list' }, A.invites.map(i => h('div', { class: 'item' }, h('span', { class: 'emo' }, '✉️'), h('div', { class: 'grow' }, h('div', { class: 'b ell' }, i.note || 'Sans nom'), h('div', { class: 'small muted' }, `Expire ${rel(iso(new Date(i.expires)))}`)),
       h('button', { class: 'btn sm danger', onclick: async () => { if (await confirmSheet('Annuler cette invitation ?', 'Le lien ne fonctionnera plus.', 'Annuler l\'invitation', true)) act(() => api('DELETE', '/api/admin/invite/' + i.id)); } }, 'Annuler'))))) : null,
     sec(eyebrow('Espaces'), h('div', { class: 'list' }, A.couples.map(c => h('div', { class: 'item', style: { alignItems: 'flex-start', flexDirection: 'column', gap: '8px' } },

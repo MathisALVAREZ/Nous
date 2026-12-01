@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notre étoile</title>
+<meta name="description" content="Morgane Cherigie — notre étoile, 32 Cygni.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05070f">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#05070f;--ink:#f4f1e8;--ink2:rgba(244,241,232,.72);--ink3:rgba(244,241,232,.5);--gold:#e2c27a;--gold2:#c9a55c;--glass:rgba(255,255,255,.06);--edge:rgba(255,255,255,.13);--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 700px at 50% -10%,#1a2647 0%,#0b1226 45%,#05070f 80%) fixed}
+main{max-width:560px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+.kicker{font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);text-align:center;margin:8px 0 0}
+h1{font-family:var(--serif);font-style:italic;font-weight:500;font-size:clamp(40px,11vw,58px);line-height:1.05;text-align:center;margin:10px 0 6px;color:#fff6df;text-wrap:balance}
+.sub{text-align:center;color:var(--ink2);margin:0 0 26px;font-size:15px}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:26px;padding:20px;margin:0 0 16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.card h2{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);margin:0 0 12px;font-weight:600}
+.status{font-family:var(--serif);font-size:24px;line-height:1.3;margin:0 0 10px;text-wrap:balance}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.fact{background:rgba(255,255,255,.05);border-radius:16px;padding:12px}
+.fact b{display:block;font-size:20px;font-weight:600;color:#fff}
+.fact span{font-size:12.5px;color:var(--ink2)}
+.meta{font-size:13px;color:var(--ink3);margin:12px 0 0;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px}
+.btn{background:var(--gold);color:#1a1405;font-weight:600;width:100%;min-height:52px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.link{background:rgba(255,255,255,.08);color:var(--ink);font-size:13px;min-height:36px;padding:0 14px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1}
+.cap{font-size:13px;color:var(--ink3);text-align:center;margin:10px 0 0}
+.story p,.msg p{font-family:var(--serif);font-size:18px;line-height:1.55;margin:0 0 12px;color:var(--ink);text-wrap:pretty}
+.msg p{font-style:italic}
+.sign{font-family:var(--serif);font-style:italic;font-size:26px;text-align:right;color:var(--gold);margin:4px 0 0}
+.chart{width:100%;height:auto;display:block;border-radius:50%;margin:4px 0 14px}
+.count{text-align:center;padding:26px 20px}
+.count b{display:block;font-family:var(--serif);font-size:64px;line-height:1;color:#fff6df;font-weight:500}
+.count span{color:var(--ink2);font-size:15px}
+ol{margin:0;padding-left:20px;color:var(--ink2);line-height:1.6;font-size:15px}
+ol strong{color:var(--ink)}
+footer{text-align:center;color:var(--ink3);font-size:12px;margin-top:24px}
+/* viseur */
+#finder{position:fixed;inset:0;background:#03050b;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#finder[hidden]{display:none}
+#finder .ring{width:min(74vw,320px);aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(226,194,122,.45);position:relative;display:flex;align-items:center;justify-content:center;transition:box-shadow .3s,border-color .3s}
+#finder .ring.on{border-color:var(--gold);box-shadow:0 0 60px rgba(226,194,122,.55),inset 0 0 40px rgba(226,194,122,.25)}
+#arrow{width:96px;height:96px;transition:transform .15s linear}
+#finder .dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff6df;box-shadow:0 0 18px #fff3c4}
+#fhint{font-family:var(--serif);font-size:24px;margin:28px 0 6px;min-height:64px;text-wrap:balance}
+#fnum{color:var(--ink3);font-size:13px;margin:0 0 24px}
+#fclose{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;background:rgba(255,255,255,.1);color:var(--ink);width:44px;padding:0;font-size:22px}
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Notre étoile</p>
+  <h1>Morgane Cherigie</h1>
+  <p class="sub">32 Cygni · constellation du Cygne</p>
+
+  <section class="card" aria-live="polite">
+    <h2>En ce moment</h2>
+    <p class="status" id="status">Je cherche ton étoile…</p>
+    <div class="facts">
+      <div class="fact"><b id="alt">—</b><span>de hauteur</span></div>
+      <div class="fact"><b id="dir">—</b><span id="dirsub">direction</span></div>
+    </div>
+    <div class="meta"><span id="where">Depuis Saint-Germain-en-Laye</span><button class="link" id="geo" type="button">Utiliser ma position</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Le ciel au-dessus de toi</h2>
+    <canvas id="sky" width="600" height="600" role="img" aria-label="Carte du ciel en direct, avec l'étoile Morgane Cherigie entourée"></canvas>
+    <p class="cap">Nord en haut, est à gauche : tiens l'écran au-dessus de ta tête, le haut vers le nord.</p>
+  </section>
+
+  <button class="btn" id="aim" type="button">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+    Pointer mon téléphone vers elle
+  </button>
+  <div style="height:16px"></div>
+
+  <section class="card count">
+    <b id="days">—</b>
+    <span>nuits qu'elle veille sur nous</span>
+  </section>
+
+  <section class="card story">
+    <h2>Le soir du 20 septembre 2026</h2>
+    <img class="chart" src="/etoile/ciel.svg" alt="Le ciel de Saint-Germain-en-Laye le 20 septembre 2026 à 22 h, avec l'étoile entourée au zénith" width="1000" height="1000">
+    <p>Le soir où tout a commencé, à Saint-Germain-en-Laye, cette étoile brillait juste au-dessus de nos têtes, à 88° de hauteur : presque pile au zénith.</p>
+  </section>
+
+  <section class="card">
+    <h2>Ton étoile</h2>
+    <div class="facts" style="margin:0">
+      <div class="fact"><b>Toujours là</b><span>Elle ne se couche jamais sous l'horizon de la France.</span></div>
+      <div class="fact"><b>Étoile double</b><span>Deux astres qui tournent l'un autour de l'autre.</span></div>
+      <div class="fact"><b>≈ 1 000 a.-l.</b><span>La lumière que tu vois est partie vers l'an mille.</span></div>
+      <div class="fact"><b>Magnitude 3,96</b><span>Visible à l'œil nu, loin des lumières de la ville.</span></div>
+    </div>
+    <p class="meta">HD 192909 · HIP 99848 · AD 20h 15m 28s · Déc. +47° 42′ 51″ (J2000)</p>
+  </section>
+
+  <section class="card">
+    <h2>La trouver à l'œil nu</h2>
+    <ol>
+      <li>Cherche la <strong>grande croix du Cygne</strong> : haute dans le ciel l'été et l'automne, plus basse au nord-ouest en hiver.</li>
+      <li>Repère <strong>Deneb</strong>, l'étoile la plus brillante, au bout de la croix, et <strong>Fawaris</strong>, au bout de l'aile qui en est la plus proche.</li>
+      <li>Ton étoile est à mi-chemin entre les deux, un peu décalée vers l'extérieur de la croix : une étoile discrète, orangée.</li>
+      <li>Dans l'appli Stellarium, tape <strong>32 Cyg</strong> pour qu'elle te la montre.</li>
+    </ol>
+  </section>
+
+  <section class="card msg">
+    <p>J'ai voulu que le ciel garde une petite partie de nous, alors je lui ai confié une part de mon amour. Chaque nuit, où que tu sois, elle sera là pour te rappeler que je t'aime.</p>
+    <p class="sign">Mathis</p>
+  </section>
+
+  <footer>Positions calculées en direct dans ton téléphone · catalogue HYG</footer>
+</main>
+
+<div id="finder" hidden role="dialog" aria-modal="true" aria-label="Viseur">
+  <button id="fclose" type="button" aria-label="Fermer le viseur">×</button>
+  <div class="ring" id="ring">
+    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L74 52 L56 46 L56 88 L44 88 L44 46 L26 52 Z" fill="#e2c27a"/></svg>
+    <div class="dot" id="fdot" hidden></div>
+  </div>
+  <p id="fhint">Lève ton téléphone vers le ciel, dos vers les étoiles.</p>
+  <p id="fnum"></p>
+</div>
+
+<script src="/etoile/data.js"></script>
+<script src="/etoile/etoile.js"></script>
+</body>
+</html>

@@ -855,7 +855,14 @@ app.get('/api/admin', auth, adminOnly, (req, res) => {
     deleteAt: (db.prepare('SELECT delete_at d FROM couples WHERE id=?').get(c.id) || {}).d || null
   }));
   const invites = db.prepare("SELECT id, note, created, expires FROM invites WHERE kind='couple' AND used_at IS NULL AND expires > ? ORDER BY created DESC").all(Date.now()).map(i => ({ ...i, id: i.id.slice(0, 16) }));
-  res.json({ couples, invites, quota: QUOTA, backupAt: +getMeta('backupAt') || null, mail: !!mailer });
+  res.json({ couples, invites, quota: QUOTA, backupAt: +getMeta('backupAt') || null, mail: !!mailer, etoile: getMeta('etoile') === '1' });
+});
+// « Notre étoile » : l'administrateur l'active ou la coupe ; elle est rattachée à son propre espace.
+app.post('/api/admin/etoile', auth, adminOnly, (req, res) => {
+  const on = (req.body || {}).on === true;
+  setMeta('etoile', on ? '1' : '0');
+  if (on) setMeta('etoileCouple', req.c);
+  res.json({ on });
 });
 app.post('/api/admin/invite', auth, adminOnly, (req, res) => res.json({ code: createInvite('couple', null, req.user.id, (req.body || {}).note, 14), days: 14 }));
 app.delete('/api/admin/invite/:id', auth, adminOnly, (req, res) => {
@@ -900,6 +907,28 @@ const INDEX = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8')
   .replace(/(href|src)="\/([\w.-]+\.(?:js|css))"/g, `$1="/$2?v=${VERSION}"`)
   .replace('</head>', `<meta name="nous-version" content="${VERSION}">\n</head>`);
 app.get(['/', '/index.html'], (req, res) => res.set('Cache-Control', 'no-cache').type('html').send(INDEX));
+/* ---------- « Notre étoile » ---------- */
+// Page cachée ouverte par le QR code d'un certificat : visible seulement quand l'administrateur l'a activée,
+// et seulement pour les deux comptes de son espace. Pour tout autre visiteur, l'adresse renvoie simplement vers l'accueil.
+const ETOILE = path.join(__dirname, 'etoile');
+const ETOILE_FILES = { 'etoile.js': 'etoile.js', 'data.js': 'data.js', 'ciel.svg': 'ciel.svg' };
+function sessionUser(req) {
+  const t = cookies(req).nous_s;
+  const s = t && db.prepare('SELECT user, expires FROM sessions WHERE token=?').get(sha(t));
+  return s && s.expires >= Date.now() ? userById(s.user) : null;
+}
+const etoileOn = () => getMeta('etoile') === '1' && !!getMeta('etoileCouple');
+const etoileFor = u => etoileOn() && !!u && !!u.couple && u.couple === getMeta('etoileCouple');
+app.get('/etoile', (req, res) => {
+  const u = sessionUser(req);
+  if (etoileFor(u)) return res.set('Cache-Control', 'no-store').sendFile(path.join(ETOILE, 'index.html'));
+  res.set('Cache-Control', 'no-store').redirect(302, etoileOn() && !u ? '/?etoile=1' : '/'); // pas connecté : on revient ici après la connexion
+});
+app.get('/etoile/:f', (req, res) => {
+  const f = ETOILE_FILES[req.params.f];
+  if (!f || !etoileFor(sessionUser(req))) return res.status(404).end();
+  res.set('Cache-Control', 'no-store').sendFile(path.join(ETOILE, f));
+});
 app.use(express.static(PUB, {
   setHeaders: (res, p) => { res.set('Cache-Control', /\.(png|jpg|svg|ico)$/.test(p) ? 'public, max-age=86400' : 'no-cache'); }
 }));

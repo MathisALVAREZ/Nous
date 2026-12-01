@@ -509,6 +509,8 @@ function showNews() {
   newsSheet(i === -1 ? (seen ? all_ : all_.slice(0, 1)) : all_.slice(0, i), true); // nouveau compte : seulement la dernière nouveauté
 }
 function enter() {
+  // Arrivée par le QR code de « Notre étoile » sans être connecté : retour à la page une fois connecté
+  try { if (!S.demo && new URLSearchParams(location.search).has('etoile')) { location.replace('/etoile'); return; } } catch (e) { }
   for (const c of COLS) S.cols[c] = S.cols[c] || {};
   ensureDefaults(); genRecurring();
   const v = location.hash.slice(1); S.view = VIEWS[v] ? v : 'home';
