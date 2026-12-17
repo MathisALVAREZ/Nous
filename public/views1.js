@@ -372,16 +372,65 @@ function compareSheet() {
     h('tbody', null, fs.map(f => { const t = flatTotal(f); return h('tr', null, h('td', { class: 'b' }, f.title), h('td', { class: bud && t > bud ? 'bad b' : 'b' }, t ? eur0(t) : '–'), h('td', null, f.surface || '–'), h('td', null, f.surface && t ? Math.round(t / f.surface) : '–'), ...S.users.map(u => h('td', null, (f.commute || {})[u.id] != null ? f.commute[u.id] + ' min' : '–')), h('td', null, avg(f)), h('td', null, checkScore(f)), h('td', null, stOf(f.status)[1])); }))))
     : h('div', { class: 'empty' }, 'Ajoutez des apparts pour les comparer.'));
 }
+const FLAT_SORTS = [['recent', 'Plus récent d\'abord'], ['ancien', 'Plus ancien d\'abord'], ['prix', 'Moins cher d\'abord'], ['prixd', 'Plus cher d\'abord'], ['surface', 'Plus grand d\'abord'], ['m2', 'Meilleur prix au m²'], ['note', 'Mieux noté d\'abord'], ['trajet', 'Trajet le plus court'], ['dispo', 'Disponible le plus tôt']];
+const FLAT_DEF = { sort: 'recent', q: '', max: '', minS: '', area: '', minNote: '', budget: 'non', photos: 'non' };
+const flatOpts = () => { if (!S.flatOpts) { try { S.flatOpts = { ...FLAT_DEF, ...JSON.parse(localStorage.getItem('nous-flat-opts') || '{}') }; } catch (e) { S.flatOpts = { ...FLAT_DEF }; } } return S.flatOpts; };
+const setFlatOpts = o => { S.flatOpts = { ...FLAT_DEF, ...o }; try { localStorage.setItem('nous-flat-opts', JSON.stringify(S.flatOpts)); } catch (e) { } render(true); };
+const flatAvg = f => { const r = Object.values(f.ratings || {}).filter(Boolean); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0; };
+const flatCommute = f => { const v = Object.values(f.commute || {}).filter(x => x != null && x !== ''); return v.length ? Math.max(...v.map(Number)) : Infinity; };
+const flatNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const flatActive = o => ['q', 'max', 'minS', 'area', 'minNote'].filter(k => o[k] !== '' && o[k] != null).length + (o.budget === 'oui') + (o.photos === 'oui');
+function flatFilterSheet() {
+  const o = flatOpts(), bud = +couple().budget || 0;
+  const areas = [...new Set(all('flats').map(f => (f.area || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  formSheet({
+    title: 'Trier et filtrer', values: { ...o }, submit: 'Appliquer',
+    fields: [
+      { k: 'sort', label: 'Trier par', type: 'select', options: FLAT_SORTS },
+      { k: 'q', label: 'Rechercher', ph: 'Nom, quartier, notes, contact…' },
+      { k: 'max', label: 'Loyer CC max (€)', type: 'number', half: true }, { k: 'minS', label: 'Surface min (m²)', type: 'number', half: true },
+      areas.length ? { k: 'area', label: 'Secteur', type: 'select', options: [['', 'Tous les secteurs'], ...areas.map(a => [a, a])] } : null,
+      { k: 'minNote', label: 'Note moyenne minimum', type: 'select', options: [['', 'Peu importe'], ['3', '3 ★ et plus'], ['4', '4 ★ et plus'], ['5', '5 ★']] },
+      bud ? { k: 'budget', label: `Seulement dans le budget (${eur0(bud)})`, type: 'seg', options: [['non', 'Non'], ['oui', 'Oui']] } : null,
+      { k: 'photos', label: 'Seulement avec photos', type: 'seg', options: [['non', 'Non'], ['oui', 'Oui']] }
+    ].filter(Boolean),
+    onSubmit: v => { setFlatOpts(v); }
+  });
+}
 VIEWS.appart = () => {
-  const flats = all('flats'), flt = S.flatFilter || 'actifs', bud = +couple().budget || 0;
+  const flats = all('flats'), flt = S.flatFilter || 'actifs', bud = +couple().budget || 0, o = flatOpts(), nAct = flatActive(o);
   const count = s => flats.filter(f => f.status === s).length;
-  const shown = flats.filter(f => flt === 'actifs' ? f.status !== 'refuse' : flt === 'relance' ? needsRelance(f) : f.status === flt)
-    .sort((a, b) => (needsRelance(b) - needsRelance(a)) || (b.at || 0) - (a.at || 0));
+  const q = flatNorm(o.q).trim();
+  const keep = f => {
+    const t = flatTotal(f);
+    if (q && !flatNorm([f.title, f.area, f.notes, f.contact, ...Object.values(f.opinions || {})].join(' ')).includes(q)) return false;
+    if (o.max !== '' && o.max != null && (!t || t > +o.max)) return false;
+    if (o.minS !== '' && o.minS != null && (+f.surface || 0) < +o.minS) return false;
+    if (o.area && (f.area || '').trim() !== o.area) return false;
+    if (o.minNote && flatAvg(f) < +o.minNote) return false;
+    if (o.budget === 'oui' && bud && (!t || t > bud)) return false;
+    if (o.photos === 'oui' && !(f.photos || []).length) return false;
+    return true;
+  };
+  const by = {
+    recent: (a, b) => (b.at || 0) - (a.at || 0), ancien: (a, b) => (a.at || 0) - (b.at || 0),
+    prix: (a, b) => (flatTotal(a) || Infinity) - (flatTotal(b) || Infinity), prixd: (a, b) => flatTotal(b) - flatTotal(a),
+    surface: (a, b) => (+b.surface || 0) - (+a.surface || 0),
+    m2: (a, b) => ((a.surface && flatTotal(a)) ? flatTotal(a) / a.surface : Infinity) - ((b.surface && flatTotal(b)) ? flatTotal(b) / b.surface : Infinity),
+    note: (a, b) => flatAvg(b) - flatAvg(a), trajet: (a, b) => flatCommute(a) - flatCommute(b),
+    dispo: (a, b) => (a.avail || '9999').localeCompare(b.avail || '9999')
+  }[o.sort] || ((a, b) => (b.at || 0) - (a.at || 0));
+  const shown = flats.filter(f => flt === 'tous' ? true : flt === 'actifs' ? f.status !== 'refuse' : flt === 'relance' ? needsRelance(f) : f.status === flt)
+    .filter(keep).sort((a, b) => by(a, b) || (b.at || 0) - (a.at || 0));
   const nRel = flats.filter(needsRelance).length;
   const chip = (id, lab, n) => h('button', { class: 'chip' + (flt === id ? ' on' : ''), onclick: () => { S.flatFilter = id; render(true); } }, lab, n != null && h('span', { class: 'n' }, n));
+  const sortLab = (FLAT_SORTS.find(x => x[0] === o.sort) || FLAT_SORTS[0])[1];
   return [
-    head('Appart', { add: () => flatForm({}), addLabel: 'Ajouter un appart', sub: bud ? `Budget max ${eur0(bud)} charges comprises` : null, extra: h('button', { class: 'ibtn', 'aria-label': 'Comparer', onclick: compareSheet }, icon('cmp')) }),
-    h('div', { class: 'chips scroll' }, chip('actifs', 'En cours', flats.filter(f => f.status !== 'refuse').length), nRel ? chip('relance', 'À relancer', nRel) : null, FST.map(s => chip(s[0], s[1], count(s[0])))),
+    head('Appart', { add: () => flatForm({}), addLabel: 'Ajouter un appart', sub: bud ? `Budget max ${eur0(bud)} charges comprises` : null, extra: [h('button', { class: 'ibtn', 'aria-label': 'Trier et filtrer', onclick: flatFilterSheet }, icon('filter')), h('button', { class: 'ibtn', 'aria-label': 'Comparer', onclick: compareSheet }, icon('cmp'))] }),
+    h('div', { class: 'chips scroll' }, chip('actifs', 'En cours', flats.filter(f => f.status !== 'refuse').length), chip('tous', 'Tous', flats.length), nRel ? chip('relance', 'À relancer', nRel) : null, FST.map(s => chip(s[0], s[1], count(s[0])))),
+    flats.length ? h('div', { class: 'row between small', style: { padding: '0 4px' } },
+      h('button', { class: 'chip', onclick: flatFilterSheet }, '↕ ' + sortLab, nAct ? h('span', { class: 'n' }, nAct + ' filtre' + (nAct > 1 ? 's' : '')) : null),
+      nAct || o.sort !== 'recent' ? h('button', { class: 'chip', onclick: () => setFlatOpts({}) }, 'Réinitialiser') : h('span', { class: 'muted' }, shown.length + ' appart' + (shown.length > 1 ? 's' : ''))) : null,
     shown.length ? shown.map(f => {
       const st = stOf(f.status), tot = flatTotal(f), img = (f.photos || [])[0];
       return h('button', { class: 'glass card tap flat', onclick: () => flatSheet(f.id) },
@@ -393,6 +442,6 @@ VIEWS.appart = () => {
             S.users.map(u => (f.commute || {})[u.id] != null ? h('span', { class: 'row', style: { gap: '5px' } }, avatar(u.id, true), f.commute[u.id] + ' min') : null),
             S.users.map(u => (f.ratings || {})[u.id] ? h('span', { class: 'row', style: { gap: '4px' } }, avatar(u.id, true), h('span', { style: { color: '#ffb400' } }, '★'), f.ratings[u.id]) : null)),
           f.status === 'visite' && f.visitAt ? h('div', { class: 'small b' }, '🔑 Visite ' + fmtVisit(f.visitAt)) : null));
-    }) : sec(h('div', { class: 'empty' }, flats.length ? 'Aucun appart à cette étape.' : 'Ajoutez le premier appart repéré avec le bouton +.'))
+    }) : sec(h('div', { class: 'empty' }, flats.length ? (nAct ? 'Aucun appart ne correspond à ces filtres.' : 'Aucun appart à cette étape.') : 'Ajoutez le premier appart repéré avec le bouton +.'))
   ];
 };

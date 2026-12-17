@@ -3,6 +3,15 @@
    Ne jamais y mettre les fonctions d'administration. */
 window.NOUS_NEWS = [
   {
+    id: '2026-12-17-appart-filtres', date: '2026-12-17', title: 'Appart : tri et filtres 🏠',
+    items: [
+      'Les apparts sont maintenant classés du plus récent au plus ancien.',
+      'Nouveau bouton filtre en haut de la page Appart : tri par prix, surface, prix au m², note, trajet ou disponibilité.',
+      'Filtre par loyer max, surface min, secteur, note, budget ou photos, et recherche dans les noms et les notes.',
+      'Nouvel onglet « Tous » pour revoir aussi les apparts refusés.'
+    ]
+  },
+  {
     id: '2026-11-17-avent', date: '2026-11-17', title: 'Calendrier de l\'Avent 🎄',
     items: [
       'Prépare dès maintenant 24 cases pour ta moitié : un mot, une photo, un bon ou un petit défi (Plus → Avent).',
